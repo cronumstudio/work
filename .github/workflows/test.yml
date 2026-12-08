@@ -1,0 +1,72 @@
+# Cronum Work's tests: on every pull request, and on main once it is merged.
+# Not twice for one change: a branch's pushes run through its pull request, not
+# on their own, and a newer push to a pull request stops the run of the one
+# before. Every pull request runs them, docs included, so this check can be
+# required (a check a path filter skips would wait forever); on main, a change
+# to the docs only runs nothing here (the secret scan, secrets.yml, still looks
+# at it). The image is image.yml's.
+#
+# Its submodules are checked out by name: suite-core (server/suite) and the
+# four open modules, never Croc (modules/croc), the hosted service's closed
+# game, which nothing here needs. While the modules' repositories are private,
+# MODULES_TOKEN (a read-only token for them, a secret of this repository and a
+# Dependabot secret, for Dependabot's pull requests) reads them, passed to git
+# through the environment so it is neither written to the runner's git config
+# nor seen in the process list. Without it (a fork's pull request, or once the
+# modules are public) no credentials are sent at all: an empty one would be
+# refused even by a public repository. The modules' own copies of suite-core
+# aren't needed (not recursive): they run on server/suite.
+#
+# Like the shared workflows, it runs on the organisation's own runner when the
+# repository is private and its CI_RUNNER variable names its label, and on
+# GitHub's otherwise.
+name: Test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The own runner (CI_RUNNER) when one is free, else GitHub's machines while the month's
+  # private minutes allow (cronumstudio/.github pick-runner.yml); as before without CI_RUNNERS_TOKEN.
+  # It gets that one secret only, the one it declares.
+  runner:
+    uses: cronumstudio/.github/.github/workflows/pick-runner.yml@main
+    secrets:
+      CI_RUNNERS_TOKEN: ${{ secrets.CI_RUNNERS_TOKEN }}
+
+  test:
+    needs: runner
+    runs-on: ${{ needs.runner.outputs.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The test checks each module's suite-core against the host's history.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out suite-core and the four modules
+        env:
+          TOKEN: ${{ secrets.MODULES_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+            export GIT_CONFIG_VALUE_0
+          fi
+          # A runner of its own keeps its workspace between runs: a Croc an older run checked out goes.
+          git submodule deinit --force --quiet modules/croc 2>/dev/null || true
+          git submodule update --init server/suite modules/tasks modules/notes modules/projects modules/next
+          test ! -e modules/croc/server/module.js
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm test

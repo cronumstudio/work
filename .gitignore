@@ -1,0 +1,37 @@
+# Data and secrets: never into the repository.
+data/
+# The database of a server run by hand (DATA_DIR=./data-dev, CLAUDE.md «Running and testing»).
+data-dev/
+# Any other local data folder (DATA_DIR=./data-work), and any export (merge/, *.zip): someone's data or a whole
+# install, never committed.
+data-*/
+merge/
+*.zip
+.env
+# Any other local environment file (.env.local, .env.bak...): only the example is tracked.
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+
+node_modules/
+*.log
+.DS_Store
+
+# A self-hosted install's own files next to docker-compose.yml (docs/self-hosting.md): its reverse
+# proxy and its backups.
+docker-compose.override.yml
+Caddyfile
+backups/
+
+# Local Claude Code settings and notes: they describe this machine and this
+# network (paths, ports of other apps), not the project.
+.claude/settings.local.json
+CLAUDE.local.md
+
+tmp/
+# Cloudflare's local cache (the cf CLI writes the account there) and crash dumps.
+.cloudflare/
+*.stackdump
+.dev.vars*

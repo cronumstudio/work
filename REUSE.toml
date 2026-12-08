@@ -1,0 +1,25 @@
+# Licensing information for tools that read REUSE (https://reuse.software).
+# The code is under AGPL-3.0-only (LICENSES/AGPL-3.0-only.txt, also LICENSE), with the additional
+# terms in NOTICE.md. The submodules (server/suite and modules/*) carry their own.
+version = 1
+
+# Everything in this repository by default, unless a file says otherwise in its own header.
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Martin Andersen (Cronum Studio)"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+# Cronum Studio brand files: they are not under the AGPL.
+[[annotations]]
+path = ["public/icons/**", "docs/images/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Martin Andersen (Cronum Studio)"
+SPDX-License-Identifier = "LicenseRef-Cronum-Brand"
+
+# The texts of the licences of third-party material in the image (THIRD_PARTY_NOTICES.md).
+[[annotations]]
+path = "third-party-licenses/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Free Software Foundation, Inc. <https://fsf.org/>"
+SPDX-License-Identifier = "LicenseRef-FSF-Verbatim"

@@ -1,0 +1,375 @@
+# Cronum Work's image: built and started until it answers /health (container),
+# and published to ghcr.io/cronumstudio/work (publish).
+#
+# container: on main after every merge and on every version tag; in a pull
+# request only when what goes into the image or how it starts changes (the
+# Dockerfile and what it reads or runs, package.json, suite-core, the stand-in below,
+# this workflow). The changes job decides: the workflow runs on every pull
+# request so the check can be required, and a container job it skips counts as
+# passed instead of waiting forever as a path filter would leave it. A pull
+# request that only moves a module or changes the host's code is checked by the
+# tests (test.yml), which start Work with every module; main builds the image
+# again once it is merged.
+#
+# It starts as any install does, and / must answer the shell (CLAUDE.md «One-document shell»):
+# an image that left shell/ out would be healthy and serve nothing at /.
+# Besides /health, it checks what the image holds (what runs, not the tests, docs or scripts), that
+# a restart gives the app's user only what isn't theirs already
+# (docker-entrypoint.sh), and that Work starts with a payment provider
+# registered from outside the image as the hosted one's is: test/fixtures/
+# cloud-register.js, a stand-in named paddle, copied where the hosted service
+# mounts its own (/app/server/cloud/register.js).
+#
+# publish: once container passed, the image self-hosters run, for amd64 and
+# arm64, at ghcr.io/cronumstudio/work. Every push to main publishes :main and
+# :sha-<the commit's first 7 characters>, a tag that names that one commit's
+# image and never moves to another's. A tag vX.Y.Z publishes :X.Y.Z, :X.Y and
+# :latest, and only when it matches package.json's version. It is built from
+# suite-core and the four open modules alone, and refuses a tree with anything
+# of Croc's in it (the hosted service's closed game, not under this
+# repository's licence).
+#
+# Only while this repository is public: a private one publishes nothing, so
+# nothing reaches the registry before it opens. The first push creates the
+# package, linked to this repository. GitHub gives a package that GITHUB_TOKEN
+# creates the visibility of the repository whose workflow pushed it, where the
+# organisation's package settings allow public packages, and a public package
+# can't be made private again. So until the package exists, those settings
+# allow private packages only; its visibility is then changed once, by hand.
+#
+# When three pushes reach main within one run, the middle one's run is
+# superseded (a concurrency group keeps one run waiting): :main still ends on
+# the newest commit, and the superseded one has no :sha- tag.
+#
+# deploy: once publish has pushed :main, calls the hosted service's deploy
+# webhook (the DEPLOY_WEBHOOK secret: that service's image starts FROM :main and
+# is rebuilt on it), then waits until the install at DEPLOY_CHECK_URL (a
+# variable, optional) names this commit's versions of Work and its modules on
+# /version. Without the secret (a fork, a copy of this repository, or before it
+# is set) the job is skipped: a job's condition can't read secrets, so publish
+# says whether there is one, never its value.
+#
+# The submodules are checked out by name, never Croc, with MODULES_TOKEN only
+# when there is one, as in test.yml (its header says why). Like the shared
+# workflows, the checks run on the organisation's own runner when the
+# repository is private and its CI_RUNNER variable names its label, and on
+# GitHub's otherwise; publish and deploy, which only run while public, always
+# on GitHub's.
+name: Image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-latest' }}
+    outputs:
+      image: ${{ steps.paths.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Does this change reach the image?
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "image=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only "$BASE...$HEAD")"
+          echo "$changed"
+          if echo "$changed" | grep -qxE 'Dockerfile|\.dockerignore|docker-entrypoint\.sh|server/(checked-out|modules)\.js|package\.json|LICENSE|NOTICE\.md|REUSE\.toml|THIRD_PARTY_NOTICES\.md|(LICENSES|third-party-licenses)/.*|server/suite|test/fixtures/cloud-register\.js|\.github/workflows/image\.yml'; then
+            echo "image=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing the image reads changed: the container check is skipped."
+            echo "image=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  container:
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
+    runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-latest' }}
+    env:
+      # One name per run: a runner of its own may hold several, and keeps what a run leaves.
+      NAME: work-check-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out suite-core and the four modules
+        env:
+          TOKEN: ${{ secrets.MODULES_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+            export GIT_CONFIG_VALUE_0
+          fi
+          # A runner of its own keeps its workspace between runs: a Croc an older run checked out goes.
+          git submodule deinit --force --quiet modules/croc 2>/dev/null || true
+          git submodule update --init server/suite modules/tasks modules/notes modules/projects modules/next
+          test ! -e modules/croc/server/module.js
+      - name: Build the image
+        run: docker build -t "$NAME" .
+      - name: Write the helper that waits for /health
+        run: |
+          cat > "$RUNNER_TEMP/healthy.sh" <<'SH'
+          # healthy.sh <container>: waits until it answers /health, from inside; its log otherwise.
+          for i in $(seq 1 30); do
+            if docker exec "$1" sh -c 'wget -qO- "http://127.0.0.1:${PORT:-3463}/health"' >/dev/null 2>&1; then
+              echo "$1 answers /health."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs "$1"
+          exit 1
+          SH
+      - name: Start it and wait for /health, from inside
+        run: |
+          docker run -d --name "$NAME" -e ADMIN_PASSWORD=container-check-1 -e BASE_URL=http://127.0.0.1:3463 "$NAME"
+          sh "$RUNNER_TEMP/healthy.sh" "$NAME"
+      - name: The app's start is the shell, as in production
+        run: |
+          docker exec "$NAME" sh -ec '
+            test -f shell/index.html || { echo "missing: shell/index.html"; exit 1; }
+            page="$(wget -qO- "http://127.0.0.1:${PORT:-3463}/")"
+            echo "$page" | grep -q "src=\"/w/work.js\"" || { echo "/ is not the shell:"; echo "$page" | head -40; exit 1; }'
+          echo "/ answers the shell."
+      - name: It holds what runs, not the tests or the docs
+        run: |
+          docker exec "$NAME" sh -ec '
+            for kept in server/index.js server/suite/host.js server/suite/web/plan.js shell/index.html shell/work.js                 public/index.html modules/tasks/server/module.js modules/tasks/public/index.html modules/tasks/package.json; do
+              test -f "$kept" || { echo "missing: $kept"; exit 1; }
+            done
+            for gone in server/suite/test server/suite/docs server/suite/tools server/suite/.github modules/tasks/test                 modules/tasks/docs modules/tasks/scripts modules/next/scripts modules/notes/scripts modules/projects/scripts                 modules/tasks/server/suite modules/tasks/.github modules/next/test; do
+              test ! -e "$gone" || { echo "in the image: $gone"; exit 1; }
+            done'
+          echo "The image holds what runs, and only that."
+      # What the image holds comes with its licences (AGPL section 4; the licences of the material in
+      # THIRD_PARTY_NOTICES.md): Work's own files, the label that names them, the texts of the GPL
+      # and LGPL, and the LICENSE, NOTICE.md and THIRD_PARTY_NOTICES.md of suite-core and of each
+      # module, and the brand files' licence, wherever the copy built has them (a module pinned
+      # before it added one has none to carry).
+      - name: It carries its licences and notices
+        run: |
+          want="LICENSE NOTICE.md REUSE.toml THIRD_PARTY_NOTICES.md LICENSES/LicenseRef-Cronum-Brand.txt
+            third-party-licenses/GPL-2.0.txt third-party-licenses/GPL-3.0.txt third-party-licenses/LGPL-2.1.txt
+            third-party-licenses/GCC-runtime-library-exception-3.1.txt"
+          for dir in server/suite modules/tasks modules/notes modules/projects modules/next; do
+            for file in LICENSE NOTICE.md THIRD_PARTY_NOTICES.md LICENSES/LicenseRef-Cronum-Brand.txt; do
+              if [ -f "$dir/$file" ]; then want="$want $dir/$file"; fi
+            done
+          done
+          # shellcheck disable=SC2086
+          docker exec "$NAME" sh -ec 'for file in "$@"; do test -s "$file" || { echo "missing from the image: $file"; exit 1; }; done' sh $want
+          licences="$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' "$NAME")"
+          [ "$licences" = "AGPL-3.0-only AND LicenseRef-Cronum-Brand" ] || { echo "licenses label: $licences"; exit 1; }
+          echo "The image carries: $want"
+      - name: A restart gives the app's user only what isn't theirs
+        run: |
+          docker exec -u 0 "$NAME" sh -ec 'mkdir -p /data/check && touch /data/check/root-owned && chown -h 0:0 /data/check /data/check/root-owned'
+          docker restart "$NAME" >/dev/null
+          sh "$RUNNER_TEMP/healthy.sh" "$NAME"
+          owner="$(docker exec "$NAME" stat -c '%u:%g' /data/check /data/check/root-owned | sort -u)"
+          if [ "$owner" != "1000:1000" ]; then echo "owners after the restart: $owner"; docker logs "$NAME"; exit 1; fi
+          if docker logs "$NAME" 2>&1 | grep -q 'could not change the owner'; then docker logs "$NAME"; exit 1; fi
+          echo "What wasn't the app's user's is theirs after the restart."
+      - name: It starts with a payment provider registered from outside, as the hosted one's
+        run: |
+          docker create --name "$NAME-paddle" -e ADMIN_USER=admin -e ADMIN_PASSWORD=container-check-1             -e BASE_URL=http://127.0.0.1:3463 -e PLANS=cronum-work -e BILLING_PROVIDER=paddle             -e NODE_OPTIONS=--import=/app/server/cloud/register.js "$NAME" >/dev/null
+          mkdir -p "$RUNNER_TEMP/cloud"
+          cp test/fixtures/cloud-register.js "$RUNNER_TEMP/cloud/register.js"
+          docker cp "$RUNNER_TEMP/cloud" "$NAME-paddle:/app/server/cloud"
+          docker start "$NAME-paddle" >/dev/null
+          sh "$RUNNER_TEMP/healthy.sh" "$NAME-paddle"
+          docker exec -e NODE_OPTIONS= "$NAME-paddle" node --input-type=module -e '
+            const base = "http://127.0.0.1:3463";
+            const login = await fetch(`${base}/api/auth/login`, {
+              method: "POST", headers: { "Content-Type": "application/json", Origin: base },
+              body: JSON.stringify({ username: "admin", password: process.env.ADMIN_PASSWORD }),
+            });
+            if (login.status !== 200) throw new Error(`sign-in: ${login.status}`);
+            const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+            const res = await fetch(`${base}/api/billing/products`, { headers: { Cookie: cookie } });
+            const body = await res.json();
+            if (res.status !== 200 || body.provider !== "paddle") throw new Error(`products: ${res.status} ${JSON.stringify(body)}`);
+            console.log(`/api/billing/products answers with provider ${body.provider}: ${body.products.map((p) => p.key).join(", ")}`);
+          ' || { docker logs "$NAME-paddle"; exit 1; }
+      - name: Clean up
+        if: always()
+        run: |
+          docker rm -f "$NAME" "$NAME-paddle" >/dev/null 2>&1 || true
+          docker image rm "$NAME" >/dev/null 2>&1 || true
+
+  publish:
+    needs: container
+    # Never while private: nothing is published until the repository is public. Never from a fork either.
+    if: >-
+      github.event.repository.private == false && github.repository == 'cronumstudio/work' && github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      deploy: ${{ steps.webhook.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out suite-core and the four modules
+        run: git submodule update --init server/suite modules/tasks modules/notes modules/projects modules/next
+      # A submodule that isn't checked out leaves an empty folder; anything in modules/croc would
+      # go into the image (the Dockerfile copies modules/).
+      - name: Never Croc
+        run: |
+          if [ -n "$(ls -A modules/croc 2>/dev/null)" ]; then
+            echo "modules/croc holds files: the published image holds the open modules only."
+            exit 1
+          fi
+      # The tests already check that server/version.js and package.json agree; this ties the
+      # third end, the git tag, so an image can't announce a version that isn't its own.
+      - name: Check that the tag is vX.Y.Z and matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if ! printf '%s\n' "$GITHUB_REF_NAME" | grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "The tag is $GITHUB_REF_NAME: a release's tag is vX.Y.Z."
+            exit 1
+          fi
+          inPackage="$(node -p "require('./package.json').version")"
+          inTag="${GITHUB_REF_NAME#v}"
+          if [ "$inPackage" != "$inTag" ]; then
+            echo "The tag is $inTag and package.json says $inPackage."
+            exit 1
+          fi
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # main: :main and :sha-<short>. A tag: :X.Y.Z, :X.Y and :latest, and no sha- tag, which its
+      # commit already has from main (a second build would replace that commit's image).
+      # The annotations go on the multi-arch index too: the package's page reads them there.
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,format=short,enable=${{ github.ref == 'refs/heads/main' }}
+          labels: |
+            org.opencontainers.image.title=Cronum Work
+            org.opencontainers.image.licenses=AGPL-3.0-only AND LicenseRef-Cronum-Brand
+          annotations: |
+            org.opencontainers.image.title=Cronum Work
+            org.opencontainers.image.licenses=AGPL-3.0-only AND LicenseRef-Cronum-Brand
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: SOURCE_REVISION=${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # deploy's condition: whether the repository has a DEPLOY_WEBHOOK secret, never its value.
+      # Reached only once the image is pushed.
+      - name: Is there a deploy webhook?
+        id: webhook
+        if: github.ref == 'refs/heads/main'
+        env:
+          WEBHOOK: ${{ secrets.DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$WEBHOOK" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No DEPLOY_WEBHOOK secret: nothing is deployed."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: publish
+    # Only after :main was pushed (publish succeeded), and only with a webhook to call.
+    if: needs.publish.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      WEBHOOK: ${{ secrets.DEPLOY_WEBHOOK }}
+      CHECK_URL: ${{ vars.DEPLOY_CHECK_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Their package.json files are the versions the install must name once it runs this commit.
+      - name: Check out the four modules
+        run: git submodule update --init modules/tasks modules/notes modules/projects modules/next
+      # The body has a GitHub push event's shape, which the hosted service's deployer reads: `ref`
+      # names the branch it builds, `commits` must touch a path it watches, and `head_commit`
+      # titles the deployment. Only a 2xx answer counts: a deployer that declines (another branch,
+      # no watched path) may say so with a 3xx, which curl -f would let through. The log gets the
+      # status and a JSON answer's message, never curl's own errors or an HTML error page: those
+      # can name the webhook's host, and this repository's logs are public (GitHub masks the
+      # secret whole, not its parts).
+      - name: Call the deploy webhook
+        run: |
+          body=$(printf '{"ref":"refs/heads/main","head_commit":{"id":"%s","message":"Work %s"},"commits":[{"modified":["hosted/Dockerfile"]}]}' \
+            "$GITHUB_SHA" "${GITHUB_SHA:0:7}")
+          answer="$RUNNER_TEMP/webhook-answer"
+          code=$(curl -s -o "$answer" -w '%{http_code}' --max-time 60 -X POST "$WEBHOOK" \
+            -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' --data "$body" 2>/dev/null) || true
+          message=$(node -e 'try{const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).message;
+            if(typeof m==="string")console.log(m.slice(0,200))}catch{}' "$answer")
+          echo "The deploy webhook answered ${code:-nothing}${message:+: $message}"
+          case "$code" in 2??) ;; *) exit 1 ;; esac
+      # The install runs this commit once /version names its versions: Work's and each module's.
+      # A push that changes no version (docs, CI) passes at once, before the new build is up.
+      - name: Wait until the install runs this commit
+        if: env.CHECK_URL != ''
+        run: |
+          # An answer that isn't /version's JSON (a restart, a proxy's error page) prints nothing.
+          pick='let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{try{const v=JSON.parse(s);
+            console.log(JSON.stringify([v.app,...["tasks","notes","projects","next"].map((m)=>v.modules?.[m]?.app)]))}catch{}})'
+          want=$(node -e 'const v=(f)=>require(f).version;console.log(JSON.stringify([v("./package.json"),
+            ...["tasks","notes","projects","next"].map((m)=>v("./modules/"+m+"/package.json"))]))')
+          # Each try gets 10 seconds, so a connection that hangs can't take the 15 minutes' budget.
+          got=
+          for _ in $(seq 1 45); do
+            got=$(curl -fsS --max-time 10 "${CHECK_URL%/}/version" | node -e "$pick" || true)
+            if [ "$got" = "$want" ]; then
+              echo "$CHECK_URL runs $want"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "$CHECK_URL still runs ${got:-nothing it could read}, not $want"
+          exit 1

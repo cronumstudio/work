@@ -1,0 +1,209 @@
+/*
+ * Cronum Work's day (today.js): one column, centred, on the kit's tokens. On top the two views and
+ * the day itself, beside a sun in Cronum's yolk (yolk is "now" in the suite) or, for what was done,
+ * a moon in Work's ultramarine; under it what is carried over and today's, or what was done, each
+ * module's rows together under its icon and in its colour. Late things say how late in a pill that
+ * warms with the days. A day with nothing shows its horizon: the sun up for a clear day, rising
+ * for one with nothing done yet. Phone first: nothing wider than the screen from 320 px on.
+ */
+
+.day {
+  box-sizing: border-box; min-height: 100dvh;
+  padding: calc(16px + var(--kit-safe-top)) 24px calc(32px + var(--kit-safe-bottom));
+}
+.day-page { max-width: 680px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+/* -------------------------------- the head -------------------------------- */
+
+.day-head { display: grid; gap: 22px; min-width: 0; }
+.day-head__row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.day-home { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; }
+.day-home:hover { background: var(--kit-hover); }
+.day-home img { display: block; border-radius: 8px; }
+.day-home:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 1px; }
+/* In Work's window, whose head closes it, the mark that goes back to Work isn't drawn. */
+.day[data-framed] .day-home { display: none; }
+.day-views { flex-wrap: nowrap; min-width: 0; }
+.day-views button { white-space: nowrap; }
+.day-status { display: inline-flex; margin-inline-start: auto; color: var(--kit-muted); }
+
+.day-hero { display: flex; align-items: center; gap: 18px; min-width: 0; }
+/* The sun of the day, in Cronum's yolk, with its glow; for what was done, the moon. */
+.day-hero__mark {
+  flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%;
+  background: var(--cr-yolk-gradient); color: var(--cr-ink);
+  box-shadow:
+    0 0 0 7px color-mix(in oklab, var(--cr-yolk-500) 15%, transparent),
+    0 12px 30px -8px color-mix(in oklab, var(--cr-yolk-700) 70%, transparent);
+  animation: day-rise .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+.day-hero__mark .kit-icon { width: 27px; height: 27px; }
+.day[data-view="done"] .day-hero__mark {
+  background: radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--kit-accent) 50%, #FFFFFF) 0%, var(--kit-accent) 72%);
+  color: var(--kit-on-accent);
+  box-shadow:
+    0 0 0 7px color-mix(in oklab, var(--kit-accent) 11%, transparent),
+    0 12px 30px -8px color-mix(in oklab, var(--kit-accent) 60%, transparent);
+}
+.day-hero__text { display: grid; gap: 5px; min-width: 0; }
+.day-hero__date {
+  margin: 0; font: 700 max(27px, var(--look-title1))/1.15 var(--kit-font-display); letter-spacing: -.02em;
+  overflow-wrap: anywhere; text-wrap: balance;
+}
+.day-hero__sum { margin: 0; min-height: 1.4em; color: var(--kit-muted); font-size: max(15px, var(--look-callout)); line-height: 1.4; }
+
+@keyframes day-rise { from { opacity: 0; transform: translateY(8px) scale(.94); } }
+
+.day-notices { display: grid; gap: 8px; }
+.day-notices:empty { display: none; }
+.day-notices > .kit-banner { border: 0; border-radius: 12px; }
+
+/* --------------------------------- the body -------------------------------- */
+
+.day-body { display: grid; gap: 26px; min-width: 0; }
+.day-section { display: grid; gap: 14px; min-width: 0; }
+.day-section__title {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 -2px 4px;
+  color: var(--kit-muted); font: 650 12.5px/1.2 var(--kit-font); letter-spacing: .07em; text-transform: uppercase;
+}
+.day-section[data-section="overdue"] .day-section__title { color: var(--kit-warn); }
+.day-section__count {
+  padding: 2px 8px; border-radius: 999px; background: var(--kit-hover); color: var(--kit-text);
+  font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+/* A section with nothing, while the other has something: one quiet line of good news. */
+.day-none { display: flex; align-items: center; gap: 8px; margin: 0 4px; color: var(--kit-muted); font-size: var(--look-subhead); }
+.day-none .kit-icon { flex: none; width: 16px; height: 16px; color: var(--kit-ok); }
+
+.day-group { display: grid; gap: 7px; min-width: 0; }
+.day-group__head {
+  display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 0 0 4px;
+  font: 600 var(--look-subhead)/1.3 var(--kit-font); color: var(--kit-text);
+}
+.day-group__icon { flex: none; display: block; border-radius: 5px; }
+.day-group__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--module, var(--kit-accent)); }
+.day-group__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-group__count { color: var(--kit-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.day-list {
+  list-style: none; margin: 0; padding: 4px; display: grid; gap: 2px; min-width: 0;
+  border: 1px solid var(--kit-border); border-radius: max(14px, var(--look-r-lg)); background: var(--kit-panel);
+  box-shadow: 0 1px 2px rgba(40, 30, 10, .04);
+}
+
+/* ---------------------------------- a row ---------------------------------- */
+
+.day-item {
+  display: flex; align-items: center; gap: 10px; min-width: 0; box-sizing: border-box;
+  padding: var(--look-item-y) 10px; border-radius: 10px; color: var(--kit-text); text-decoration: none;
+}
+/* Its module's colour down its side, as the calendar's rows. */
+.day-item--plan::before {
+  content: ''; flex: none; align-self: stretch; width: 3px; border-radius: 3px; background: var(--module, var(--kit-accent));
+}
+a.day-item:hover { background: var(--kit-hover); }
+.day-item:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 1px; }
+.day-item__text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.day-item__title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere;
+  font-size: var(--look-body); font-weight: 500; line-height: 1.3;
+}
+.day-item__where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--kit-muted); font-size: var(--look-footnote); }
+
+.day-item__tags { flex: none; display: flex; align-items: center; gap: 6px; }
+
+/* How late: a pill that warms with the days, a month or more in the danger colour. */
+.day-late {
+  flex: none; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  background: var(--kit-warn-soft); color: var(--kit-warn); font-size: var(--look-caption); font-weight: 650;
+}
+.day-late[data-late="day"] { background: var(--kit-hover); color: var(--kit-muted); }
+.day-late[data-late="month"] { background: var(--kit-danger-soft); color: var(--kit-danger); }
+
+/* Planned for today (Tasks' My Day): the day's sun, small. */
+.day-planned {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in oklab, var(--cr-yolk-500) 24%, var(--kit-panel)); color: var(--kit-now-text);
+  font-size: var(--look-caption); font-weight: 650;
+}
+.day-planned .kit-icon { width: 13px; height: 13px; }
+
+/* Done: its time first, as a log of the day, and a tick in its module's colour. */
+.day-item__at {
+  flex: none; min-width: 3.4em; color: var(--kit-muted); font-size: var(--look-footnote); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.day-tick {
+  flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: color-mix(in oklab, var(--module, var(--kit-accent)) 15%, var(--kit-panel)); color: var(--module, var(--kit-accent));
+}
+.day-tick .kit-icon { width: 15px; height: 15px; stroke-width: 2.4; }
+
+/* ------------------------------ a day with nothing ----------------------------- */
+
+.day-empty {
+  display: grid; justify-items: center; gap: 6px; padding: 34px 22px 38px; text-align: center;
+  border: 1px solid var(--kit-border); border-radius: max(18px, var(--look-r-xl));
+  background: linear-gradient(180deg, color-mix(in oklab, var(--cr-yolk-500) 9%, var(--kit-panel)) 0%, var(--kit-panel) 70%);
+}
+.day[data-view="done"] .day-empty {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--kit-accent) 7%, var(--kit-panel)) 0%, var(--kit-panel) 70%);
+}
+/* The horizon: for a clear day the sun is up; with nothing done yet, it is still rising. */
+/* Cut at the horizon only: the sun under it is hidden, its glow above it isn't boxed in. */
+.day-empty__mark { position: relative; width: 132px; height: 54px; margin-bottom: 10px; clip-path: inset(-60px -60px 0 -60px); }
+.day-empty__mark::before {
+  content: ''; position: absolute; left: 50%; bottom: 8px; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%;
+  background: var(--cr-yolk-gradient);
+  box-shadow: 0 0 28px 4px color-mix(in oklab, var(--cr-yolk-500) 45%, transparent);
+  animation: day-sunrise 1.1s cubic-bezier(.2, .8, .2, 1) both;
+}
+.day[data-view="done"] .day-empty__mark::before { bottom: -20px; animation-name: day-dawn; }
+.day-empty__mark::after {
+  content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--kit-border) 20%, var(--kit-border) 80%, transparent);
+}
+.day-empty__title { font: 700 var(--look-title3)/1.25 var(--kit-font-display); letter-spacing: -.01em; }
+.day-empty__text { margin: 0; max-width: 34ch; color: var(--kit-muted); font-size: max(14.5px, var(--look-subhead)); line-height: 1.45; text-wrap: balance; }
+
+@keyframes day-sunrise { from { transform: translateY(40px); opacity: .4; } }
+@keyframes day-dawn { from { transform: translateY(24px); opacity: .4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .day-hero__mark, .day-empty__mark::before { animation: none; }
+}
+
+/* ---------------------------------- a phone --------------------------------- */
+
+@media (max-width: 639px) {
+  .day { padding: calc(10px + var(--kit-safe-top)) 16px calc(24px + var(--kit-safe-bottom)); }
+  .day-page { gap: 18px; }
+  .day-head { gap: 18px; }
+  .day-head__row { gap: 6px; }
+  .day-home { width: 34px; height: 34px; }
+  /* The two views across the screen, half each. */
+  .day-views { flex: 1; }
+  .day-views button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .day-status { margin-inline-start: 0; }
+  .day-status:empty { display: none; }
+  .day-hero { gap: 14px; }
+  .day-hero__mark { width: 48px; height: 48px; }
+  .day-hero__mark .kit-icon { width: 23px; height: 23px; }
+  .day-hero__date { font-size: var(--look-title2); }
+  .day-hero__sum { font-size: var(--look-subhead); }
+  .day-item { gap: 8px; padding-inline: 8px; }
+  .day-late, .day-planned { padding-block: 2px; padding-inline: 7px; }
+  /*
+   * The title across the row, and under it where it is with how late (or planned) at its end: beside
+   * the title, the pills left a long one a narrow column.
+   */
+  .day-item--plan {
+    display: grid; grid-template-columns: 3px minmax(0, 1fr) auto; grid-template-rows: auto auto;
+    column-gap: 10px; row-gap: 3px; align-items: center;
+  }
+  .day-item--plan::before { grid-row: 1 / span 2; }
+  .day-item--plan .day-item__text { display: contents; }
+  .day-item--plan .day-item__title { grid-column: 2 / -1; }
+  .day-item--plan .day-item__where { grid-column: 2; grid-row: 2; }
+  .day-item--plan .day-item__tags { grid-column: 3; grid-row: 2; justify-self: end; }
+}

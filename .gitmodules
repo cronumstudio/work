@@ -1,0 +1,15 @@
+[submodule "server/suite"]
+	path = server/suite
+	url = https://github.com/cronumstudio/suite-core.git
+[submodule "modules/next"]
+	path = modules/next
+	url = https://github.com/cronumstudio/next.git
+[submodule "modules/notes"]
+	path = modules/notes
+	url = https://github.com/cronumstudio/notes.git
+[submodule "modules/tasks"]
+	path = modules/tasks
+	url = https://github.com/cronumstudio/tasks.git
+[submodule "modules/projects"]
+	path = modules/projects
+	url = https://github.com/cronumstudio/projects.git

@@ -1,0 +1,318 @@
+/*
+ * Cronum Work's calendar (calendar.js): a head with the month or week, its
+ * arrows, the view and the filters; under it a panel with the month's weeks,
+ * which scroll on to the months around, or the week's seven columns. Each item in its module's colour: a bar
+ * across the days it takes, a chip with a dot for one day, a row with where it
+ * is in the week and the lists. Done ones dimmed and struck through; today in
+ * Work's accent. On a phone, the agenda: the days that have something, one
+ * under another, and nothing wider than the screen.
+ *
+ * The look's sizes by name (suite-core web-kit.md rule 24). A size the Cronum look draws off its
+ * scale is written as it is, and the rule right after it gives the Clean look the look's; that
+ * one is at the base rule's weight (`:where()`), so whatever overrode the base still does.
+ */
+
+.cal {
+  --cal-lane: 22px;
+  --cal-head: 32px;
+  box-sizing: border-box; min-height: 100dvh; display: flex; flex-direction: column; gap: 12px;
+  padding: calc(14px + var(--kit-safe-top)) 20px calc(16px + var(--kit-safe-bottom));
+}
+
+/* -------------------------------- the head -------------------------------- */
+
+.cal-head { display: grid; gap: 10px; min-width: 0; }
+.cal-head__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.cal-home { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: max(10px, var(--look-r-sm)); }
+.cal-home:hover { background: var(--kit-hover); }
+.cal-home img { display: block; border-radius: 8px; }
+:where(:root[data-look="clean"]) .cal-home img { border-radius: var(--look-r-xs); }
+.cal-home:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 1px; }
+.cal-title { margin: 0; min-width: 0; font: 700 22px/1.2 var(--kit-font-display); letter-spacing: -.02em; }
+:where(:root[data-look="clean"]) .cal-title { font-size: var(--look-title1); }
+.cal-status { display: inline-flex; color: var(--kit-muted); }
+.cal-nav { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
+.cal-today:disabled { opacity: .5; cursor: default; }
+
+.cal-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.cal-filters:empty { display: none; }
+.cal-filters__gap { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--kit-border); }
+/* A module's chip: its colour while it shows, an empty ring while hidden. */
+.cal-filter { gap: 7px; }
+.cal-filter__dot {
+  flex: none; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--module, var(--kit-muted));
+}
+.cal-filter[aria-pressed="true"], .cal-filter[aria-pressed="true"]:hover {
+  background: color-mix(in oklab, var(--module, var(--kit-accent)) 12%, var(--kit-panel));
+  border-color: color-mix(in oklab, var(--module, var(--kit-accent)) 40%, var(--kit-border));
+  color: var(--kit-text); font-weight: 500;
+}
+.cal-filter[aria-pressed="true"] .cal-filter__dot { background: var(--module, var(--kit-accent)); }
+.cal-filter[aria-pressed="false"] { color: var(--kit-muted); }
+.cal-toggle .kit-icon { display: none; width: 14px; height: 14px; }
+.cal-toggle[aria-pressed="true"] .kit-icon { display: block; }
+
+.cal-notices { display: grid; gap: 8px; }
+.cal-notices:empty { display: none; }
+.cal-notices > .kit-banner { border: 0; border-radius: max(12px, var(--look-r-md)); }
+.cal-empty {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: max(12px, var(--look-r-md));
+  background: var(--kit-panel); border: 1px solid var(--kit-border);
+}
+.cal-empty > .kit-icon {
+  flex: none; width: 36px; height: 36px; padding: 8px; box-sizing: border-box; border-radius: max(10px, var(--look-r-sm));
+  background: var(--kit-accent-soft); color: var(--kit-accent);
+}
+.cal-empty > span { display: grid; gap: 2px; min-width: 0; }
+.cal-empty strong { font-size: var(--look-subhead); font-weight: 600; }
+.cal-empty small { font-size: var(--look-footnote); color: var(--kit-muted); }
+
+/* --------------------------------- the body -------------------------------- */
+
+.cal-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+.cal-month, .cal-week-view {
+  flex: 1; display: flex; flex-direction: column; min-height: 0;
+  border: 1px solid var(--kit-border); border-radius: var(--kit-radius-large); background: var(--kit-panel);
+  box-shadow: var(--kit-shadow); overflow: hidden;
+}
+.cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--kit-border); }
+.cal-weekdays span {
+  padding: 8px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--kit-muted); font-size: var(--look-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+}
+
+/*
+ * The month goes on: the page as high as the window, and in it the weeks scrolling under their
+ * weekdays, six in sight (none lower than its lanes need); in each, the days behind and the lanes
+ * over them.
+ */
+.cal[data-strip] { height: 100dvh; min-height: 0; }
+.cal-weeks {
+  --cal-weekdays: 34px;
+  flex: 1; min-height: 0; position: relative; overflow-y: auto; overscroll-behavior: contain; container-type: size;
+  /* Weeks added above keep it where it was by calendar.js's own count, in every browser. */
+  overflow-anchor: none;
+}
+.cal-weeks > .cal-weekdays {
+  position: sticky; top: 0; z-index: 2; height: var(--cal-weekdays); box-sizing: border-box; align-items: center;
+  background: var(--kit-panel);
+}
+.cal-week {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; min-width: 0; overflow: hidden;
+  height: max(130px, calc((100cqh - var(--cal-weekdays)) / 6)); box-sizing: border-box;
+}
+.cal-week + .cal-week { border-top: 1px solid var(--kit-border); }
+.cal-day { grid-row: 1 / -1; min-width: 0; padding: 5px 6px 0; }
+.cal-day + .cal-day { border-inline-start: 1px solid var(--kit-border); }
+.cal-day[data-out] { background: color-mix(in oklab, var(--kit-bg) 55%, var(--kit-panel)); }
+.cal-day[data-today] { background: color-mix(in oklab, var(--kit-accent) 5%, var(--kit-panel)); }
+
+.cal-day__number {
+  display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 5px; box-sizing: border-box;
+  border: 0; border-radius: 999px; background: none; color: var(--kit-text);
+  font: 600 var(--look-footnote)/1 var(--kit-font); font-variant-numeric: tabular-nums;
+}
+button.cal-day__number { cursor: pointer; }
+button.cal-day__number:hover { background: var(--kit-hover); }
+button.cal-day__number:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 1px; }
+.cal-day[data-out] .cal-day__number { color: var(--kit-muted); font-weight: 500; }
+[data-today] > .cal-day__number, [data-today] .cal-wk__head .cal-day__number,
+[data-today] > .cal-day__number:hover { background: var(--kit-accent); color: var(--kit-on-accent); }
+
+/* ---------------------------------- items ---------------------------------- */
+
+.cal-item {
+  display: flex; align-items: center; gap: 6px; min-width: 0; box-sizing: border-box;
+  color: var(--kit-text); text-decoration: none; font-size: 12.5px; line-height: 1.25; border-radius: max(6px, var(--look-r-xs));
+}
+:where(:root[data-look="clean"]) .cal-item { font-size: var(--look-footnote); }
+.cal-item:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 1px; }
+.cal-item__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-item__dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--module, var(--kit-accent)); }
+/* A day ahead of a task that repeats: Tasks' own mark, small, before the title. */
+.cal-item__repeat { flex: none; font-size: 10.5px; line-height: 1; }
+:where(:root[data-look="clean"]) .cal-item__repeat { font-size: var(--look-caption2); }
+.cal-item--row .cal-item__repeat { margin-inline-end: 4px; }
+
+/* One day: a dot in the module's colour and the title. */
+.cal-item--chip { height: var(--cal-lane); margin: 0 4px; padding: 0 6px; }
+a.cal-item--chip:hover { background: var(--kit-hover); }
+
+/* Several days: a bar tinted with the module's colour, open where it goes on in the next row. */
+.cal-item--bar {
+  height: var(--cal-lane); margin: 0 4px; padding: 0 8px; font-weight: 500;
+  border-inline-start: 3px solid var(--module, var(--kit-accent));
+  background: color-mix(in oklab, var(--module, var(--kit-accent)) 15%, var(--kit-panel));
+}
+a.cal-item--bar:hover { background: color-mix(in oklab, var(--module, var(--kit-accent)) 24%, var(--kit-panel)); }
+.cal-item--bar[data-cut-start] { margin-inline-start: 0; border-inline-start: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+.cal-item--bar[data-cut-end] { margin-inline-end: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+
+/* In a list: the module's colour down its side, the title, and where it is under it. */
+.cal-item--row { align-items: stretch; gap: 10px; padding: 8px 10px; border-radius: max(10px, var(--look-r-sm)); }
+:where(:root[data-look="clean"]) .cal-item--row { padding: var(--look-item-y) 10px; }
+.cal-item--row::before {
+  content: ''; flex: none; width: 3px; border-radius: 3px; background: var(--module, var(--kit-accent));
+}
+a.cal-item--row:hover { background: var(--kit-hover); }
+.cal-item__text { display: grid; gap: 2px; min-width: 0; }
+.cal-item--row .cal-item__title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere;
+  font-size: 14px; font-weight: 500;
+}
+:where(:root[data-look="clean"]) .cal-item--row .cal-item__title { font-size: var(--look-body); }
+.cal-item__where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--kit-muted); font-size: 12.5px; }
+:where(:root[data-look="clean"]) .cal-item__where { font-size: var(--look-footnote); }
+
+.cal-item[data-done] { opacity: .55; }
+.cal-item[data-done] .cal-item__title { text-decoration: line-through; }
+
+.cal-more {
+  justify-self: start; max-width: calc(100% - 8px); height: var(--cal-lane); margin: 0 4px; padding: 0 6px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 0; border-radius: max(6px, var(--look-r-xs)); background: none; color: var(--kit-muted); font: 600 var(--look-caption)/1 var(--kit-font); cursor: pointer;
+}
+.cal-more:hover { background: var(--kit-hover); color: var(--kit-text); }
+.cal-more:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 1px; }
+
+/* ---------------------------------- a week --------------------------------- */
+
+.cal-wk { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; min-height: 420px; }
+.cal-wk__day { grid-row: 1 / -1; min-width: 0; }
+.cal-wk__day:not([data-first]) { border-inline-start: 1px solid var(--kit-border); }
+.cal-wk__day[data-today] { background: color-mix(in oklab, var(--kit-accent) 5%, var(--kit-panel)); }
+.cal-wk__head {
+  grid-row: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--kit-border);
+}
+.cal-wk__weekday {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--kit-muted); font-size: var(--look-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+}
+.cal-wk__day[data-today] + .cal-wk__head .cal-day__number { background: var(--kit-accent); color: var(--kit-on-accent); }
+.cal-wk__items { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px 4px 12px; }
+.cal-wk__items .cal-item--row { padding: 6px 6px; gap: 7px; }
+.cal-wk__items .cal-item--row .cal-item__title { font-size: var(--look-footnote); }
+.cal-wk__items .cal-item__where { font-size: var(--look-caption); }
+
+/* ------------------------------ lists of days ------------------------------ */
+
+.cal-list { list-style: none; margin: 0; padding: 4px; display: grid; gap: 2px; }
+.cal-agenda .cal-list { border: 1px solid var(--kit-border); border-radius: max(14px, var(--look-r-lg)); background: var(--kit-panel); }
+.kit-dialog .cal-list { padding: 0 0 8px; }
+
+.cal-agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.cal-agenda__date {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 6px 4px;
+  color: var(--kit-muted); font: 600 var(--look-subhead)/1.3 var(--kit-font);
+}
+.cal-agenda__day[data-today] .cal-agenda__date { color: var(--kit-text); }
+.cal-agenda__now {
+  padding: 3px 9px; border-radius: 999px; background: var(--kit-accent); color: var(--kit-on-accent); font-size: var(--look-caption);
+}
+
+/*
+ * A phone's month goes on: month after month in a part that scrolls to the screen's edges, each
+ * month's name staying on top while its days pass.
+ */
+.cal-agenda-scroll {
+  flex: 1; min-height: 0; position: relative; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 -16px; padding: 0 16px 24px;
+  /* Months added or painted again above keep it where it was by calendar.js's own count. */
+  overflow-anchor: none;
+}
+.cal-agenda__month { padding-bottom: 22px; }
+/* Room after the last month, so any month can come to the top, however little the months under it have. */
+.cal-agenda-scroll::after { content: ''; display: block; height: 70dvh; }
+.cal-agenda__month-title {
+  position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: 8px 20px;
+  background: var(--kit-bg); font: 700 max(17px, var(--look-headline))/1.3 var(--kit-font-display); letter-spacing: -.01em;
+}
+.cal-agenda__none { margin: 0 4px; color: var(--kit-muted); font-size: var(--look-footnote); }
+
+/* A phone: the head in two rows, and the agenda in place of the grid. */
+@media (max-width: 639px) {
+  .cal { padding: calc(10px + var(--kit-safe-top)) 16px calc(16px + var(--kit-safe-bottom)); }
+  .cal-head__row { gap: 6px; }
+  .cal-home { width: 34px; height: 34px; }
+  .cal-title { flex: 1 1 calc(100% - 80px); font-size: 20px; }
+  :where(:root[data-look="clean"]) .cal-title { font-size: var(--look-title2); }
+  .cal-nav { margin-inline-start: -6px; }
+  .cal-views { margin-inline-start: auto; }
+  .cal-filters__gap { display: none; }
+}
+
+/* In Work's window, whose head closes it, the mark that goes back to Work isn't drawn. */
+.cal[data-framed] .cal-home { display: none; }
+
+/* ------------------------------- an item's card ------------------------------ */
+
+/*
+ * An item pressed (calendar-card.js): the kit's dialog, read as the item it comes from, as Next's
+ * step card is: its module's colour down the left of its title, where it is above, and the fields
+ * it can change under. On a phone the kit's sheet from the bottom, nothing wider than the screen.
+ */
+button.cal-item { border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+button.cal-item--chip:hover, button.cal-item--row:hover { background: var(--kit-hover); }
+
+.cal-card .kit-dialog__header { align-items: center; padding: 8px 10px 8px 20px; }
+.cal-card__where {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  font-size: var(--look-footnote); color: var(--kit-muted);
+}
+.cal-card__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--module, var(--kit-accent)); }
+.cal-card__names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cal-card__kind { flex: none; }
+.cal-card__kind::before { content: '·'; margin-inline-end: 8px; }
+.cal-card__body { display: grid; gap: 14px; min-width: 0; }
+
+.cal-card__head {
+  display: flex; align-items: flex-start; gap: 10px; min-width: 0;
+  padding: 2px 0 2px 12px; border-inline-start: 4px solid var(--module, var(--kit-accent));
+}
+.cal-card__title {
+  flex: 1; min-width: 0; margin: 0; padding: 3px 6px; box-sizing: border-box;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--kit-text);
+  font: 700 19px/1.3 var(--kit-font-display); letter-spacing: -.01em;
+  overflow-wrap: anywhere; resize: none; overflow: hidden;
+}
+:where(:root[data-look="clean"]) .cal-card__title { border-radius: var(--look-r-xs); font-size: var(--look-title2); }
+h2.cal-card__title { padding-inline: 0; }
+textarea.cal-card__title:hover { border-color: var(--kit-border); }
+textarea.cal-card__title:focus-visible { outline: none; border-color: var(--kit-accent); background: var(--kit-bg); }
+.cal-card[data-done] .cal-card__title { text-decoration: line-through; color: var(--kit-muted); }
+
+/* Done: a round box in the module's colour, ticked and filled when it is. */
+.cal-card__check {
+  flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-top: 3px; padding: 0;
+  border: 2px solid var(--module, var(--kit-accent)); border-radius: 50%; background: none; color: transparent; cursor: pointer;
+}
+.cal-card__check .kit-icon { width: 15px; height: 15px; }
+.cal-card__check:hover { color: color-mix(in oklab, var(--module, var(--kit-accent)) 55%, transparent); }
+.cal-card__check[aria-pressed="true"] { background: var(--module, var(--kit-accent)); color: #FFFFFF; }
+.cal-card__check:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
+.cal-card__check:disabled { cursor: default; opacity: .6; }
+
+.cal-card__span { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cal-card input[type="date"] { width: 100%; min-width: 0; box-sizing: border-box; }
+.cal-card__when { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: var(--look-callout); }
+.cal-card__when .kit-icon { flex: none; width: 17px; height: 17px; margin-top: 1px; color: var(--kit-muted); }
+.cal-card__when > span { display: grid; gap: 2px; }
+.cal-card__when small { color: var(--kit-muted); font-size: 12.5px; }
+:where(:root[data-look="clean"]) .cal-card__when small { font-size: var(--look-footnote); }
+.cal-card__notes { width: 100%; box-sizing: border-box; }
+
+.cal-card .kit-dialog__footer { align-items: center; }
+.cal-card__open { margin-inline-end: auto; min-width: 0; }
+.cal-card__open span { overflow: hidden; text-overflow: ellipsis; }
+.cal-card .kit-dialog__footer button[hidden] { display: none; }
+/* Delete, of a day of a task that repeats: first, in red, quiet. */
+.cal-card__delete { flex: none; }
+/* A phone: Save across the sheet, and "Open in…" under it, whole; Delete last. */
+@media (max-width: 640px) {
+  .cal-card .kit-dialog__footer { flex-direction: column; align-items: stretch; }
+  .cal-card__open { order: 1; margin: 0; }
+  .cal-card__delete { order: 2; }
+}

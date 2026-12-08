@@ -1,0 +1,55 @@
+.git
+**/.git
+# Data and secrets: never into the image. data-*: any local data folder (DATA_DIR=./data-work);
+# *.zip: exports of someone's data or of a whole install.
+data
+data-dev
+data-*
+**/*.zip
+# A self-hosted install's backups (docs/self-hosting.md), kept next to docker-compose.yml.
+backups
+.env
+*.db
+*.db-*
+node_modules
+test
+
+# Only what runs goes in (the Dockerfile copies package.json, server, public, shell and modules).
+# suite-core: its code, web/ and i18n/; not its tests, docs or tools/ (the test kit, the
+# conformance checks, data-cli.js: nothing the server runs).
+server/suite/test
+server/suite/docs
+server/suite/tools
+server/suite/.github
+server/suite/*.md
+server/suite/.git*
+
+# Each module: its server and pages, and package.json (ESM). Not its own copy of suite-core (it
+# runs on the host's, server/one-suite.mjs), nor its tests, docs, CI, compose files, or any of its
+# scripts: they are the app's on its own. scripts/data.js among them, which outside Work's host
+# opens a database of its own (DATA_DIR/<app>.db) and never sees work.db: a copy of someone's
+# data is Settings' or /admin's.
+modules/*/server/suite
+modules/*/test
+modules/*/docs
+# Croc: the sources its page is built from (public/ is what runs).
+modules/croc/src
+modules/croc/tools
+modules/*/deploy
+modules/*/.github
+modules/*/.claude
+modules/*/*.md
+modules/*/.env.example
+modules/*/.git*
+modules/*/.dockerignore
+modules/*/Dockerfile
+modules/*/docker-compose*.yml
+modules/*/docker-entrypoint.sh
+modules/*/scripts
+
+# The licences and notices of what the image holds stay in, though the *.md of suite-core and of
+# each module don't (the Dockerfile says why).
+!server/suite/NOTICE.md
+!server/suite/THIRD_PARTY_NOTICES.md
+!modules/*/NOTICE.md
+!modules/*/THIRD_PARTY_NOTICES.md

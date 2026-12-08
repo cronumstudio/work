@@ -1,0 +1,33 @@
+# Cronum Work on your own server: one container and one volume (docs/self-hosting.md).
+#
+#   cp .env.example .env         # set BASE_URL and TRUST_PROXY at least
+#   docker compose up -d
+#   docker compose logs work     # the first start prints the administrator's first password
+#
+# It runs the published image, ghcr.io/cronumstudio/work (WORK_IMAGE in .env pins a version). When
+# that image can't be pulled, Compose builds it from this checkout instead, which needs suite-core
+# and the four modules checked out first (without them, the build stops and gives this command):
+#
+#   git submodule update --init server/suite modules/tasks modules/notes modules/projects modules/next
+#   docker compose up -d --build
+#
+# The port is published on 127.0.0.1 only: a reverse proxy on the same machine gives Work its name
+# and HTTPS (docs/self-hosting.md has one with Caddy).
+name: cronum-work
+
+services:
+  work:
+    image: ${WORK_IMAGE:-ghcr.io/cronumstudio/work:latest}
+    build: .
+    # Pulled when it isn't here yet; built from this checkout when it can't be pulled.
+    pull_policy: missing
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3463}:3463"
+    volumes:
+      # Everything the install keeps: work.db (SQLite) and uploads/. Back it up (docs/self-hosting.md).
+      - work-data:/data
+
+volumes:
+  work-data:

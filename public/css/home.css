@@ -1,0 +1,267 @@
+/*
+ * Cronum Work's home: choosing the modules ("What do you want to use?", home.title). One column, centred, on the kit's tokens; each module in its own
+ * colour, Work's ultramarine around them.
+ */
+
+/* Work's accent is suite-core's tokens.css's (<html data-app="work">), the shell's too. Sizes and radii
+   follow the look (--look-*, the Clean look's), as the day's page does. */
+
+body { margin: 0; background: var(--kit-bg); color: var(--kit-text); font-family: var(--kit-font); }
+
+.work-home {
+  box-sizing: border-box; min-height: 100dvh; max-width: 480px; margin-inline: auto;
+  padding: calc(40px + var(--kit-safe-top)) 20px calc(24px + var(--kit-safe-bottom));
+  display: flex; flex-direction: column; gap: 26px;
+}
+.work-home__brand { display: flex; align-items: center; gap: 10px; font: 700 max(17px, var(--look-headline))/1 var(--kit-font-display); letter-spacing: -.02em; }
+.work-home__brand img { border-radius: max(9px, var(--look-r-sm)); display: block; }
+.work-home__intro h1 { margin: 0 0 8px; font: 700 max(30px, var(--look-large-title))/1.15 var(--kit-font-display); letter-spacing: -.02em; }
+.work-home__intro p { margin: 0; color: var(--kit-muted); font-size: max(16px, var(--look-callout)); line-height: 1.45; }
+
+.work-home__modules { display: grid; gap: 12px; }
+.work-home__module {
+  display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 16px; width: 100%;
+  border: 1px solid var(--kit-border); border-radius: var(--look-r-xl); background: var(--kit-panel); color: var(--kit-text);
+  text-align: start; cursor: pointer; font: inherit;
+}
+.work-home__module:hover { border-color: color-mix(in oklab, var(--module, var(--kit-text)) 45%, var(--kit-border)); }
+.work-home__module[aria-pressed="true"] {
+  border-color: var(--module, var(--kit-text));
+  box-shadow: 0 0 0 1px var(--module, var(--kit-text));
+}
+.work-home__module img { flex: none; border-radius: max(12px, var(--look-r-md)); display: block; }
+.work-home__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.work-home__text strong { font-size: max(17px, var(--look-headline)); font-weight: 600; }
+.work-home__text small { font-size: var(--look-subhead); color: var(--kit-muted); }
+/* An empty ring, filled with the module's colour and a tick when it is chosen. */
+.work-home__check {
+  flex: none; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--kit-border); display: grid; place-items: center;
+}
+.work-home__module[aria-pressed="true"] .work-home__check { border: 0; background: var(--module, var(--kit-text)); }
+.work-home__module[aria-pressed="true"] .work-home__check::after {
+  content: ''; width: 10px; height: 5px; margin-top: -3px;
+  border: solid #FFFFFF; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg);
+}
+.work-home__module:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
+
+.work-home__end { margin-top: auto; display: grid; gap: 12px; text-align: center; }
+.work-home__go { min-height: 52px; font-size: max(16px, var(--look-callout)); }
+.work-home .kit-signature { justify-content: center; }
+
+/* Choosing the modules: with all of them a phone's screen ends before the button, so the button stays in sight and
+   the cards move under it, as the tour's does; the line and the link under it come after, at the page's end. */
+.work-home--choose .work-home__end {
+  position: sticky; inset-block-end: 0; z-index: 1; padding-block: 8px; margin-block-end: -8px;
+  background: var(--kit-bg); box-shadow: 0 -10px 10px -6px var(--kit-bg);
+}
+.work-home__after { display: grid; gap: 12px; margin-block-start: -14px; text-align: center; }
+
+/* The first start's AI agent (home.js connect): its chips, its steps and the prompt, in the same column. */
+.work-home--ai { gap: 22px; }
+.work-home__back { align-self: flex-start; margin: -8px 0 -10px -10px; }
+.work-home--ai .kit-agent { min-height: 52px; font-size: max(15px, var(--look-subhead)); }
+.work-home--ai .kit-agent-steps, .work-home--ai .kit-prompt { font-size: max(15px, var(--look-subhead)); line-height: 1.45; }
+
+/* The first start's tour (home-tour.js): the steps after choosing the modules, a card at a time, each a picture, a title
+   and a line. Sideways is the tour's own (a swipe goes to the next card); up and down stays the page's. */
+.work-home--tour { gap: 20px; touch-action: pan-y; }
+.work-tour__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; }
+.work-tour__skip { margin-inline-end: -10px; color: var(--kit-muted); }
+.work-tour__stage { display: grid; gap: 22px; }
+.work-tour__stage .work-home__intro h1 { font-size: max(26px, var(--look-title1)); }
+.work-tour__stage--in { animation: work-tour-in .32s cubic-bezier(.2, .7, .2, 1) both; }
+.work-tour__stage--in[data-from="back"] { animation-name: work-tour-in-back; }
+@keyframes work-tour-in { from { opacity: 0; transform: translateX(18px); } }
+@keyframes work-tour-in-back { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes work-tour-rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* Where someone is among the first start's steps (home-tour.js trail): those done ticked, this one filled, the rest to
+   come, a line from each to the next. The page that chooses the modules shows it too, the first time. */
+.work-tour__trail { align-self: center; display: flex; align-items: center; gap: 22px; }
+.work-tour__trail span {
+  position: relative; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box;
+  border: 1.5px solid var(--kit-border-strong, var(--kit-border)); border-radius: 50%;
+  color: var(--kit-muted); font-size: var(--look-caption); font-weight: 600; line-height: 1;
+}
+.work-tour__trail span + span::before {
+  content: ''; position: absolute; inset-inline-end: calc(100% + 5px); inset-block-start: calc(50% - 1px); width: 15px; height: 2px;
+  border-radius: 999px; background: var(--kit-border-strong, var(--kit-border));
+}
+.work-tour__trail [data-state="done"] { border-color: transparent; background: color-mix(in srgb, var(--kit-accent) 15%, transparent); color: var(--kit-accent); }
+.work-tour__trail [data-state="now"] { border-color: var(--kit-accent); background: var(--kit-accent); color: var(--kit-on-accent); }
+.work-tour__trail [data-state="done"] + span::before { background: var(--kit-accent); }
+.work-tour__trail .kit-icon { width: 13px; height: 13px; }
+/* In the tour, the way back beside it, and the button under both. */
+.work-tour__steps { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 40px; }
+.work-tour__back { justify-self: start; margin-inline-start: -10px; }
+.work-tour__back:disabled { visibility: hidden; }
+/* The button stays in sight on a screen too short for a card: the page moves under it. */
+.work-home--tour .work-home__end {
+  position: sticky; inset-block-end: 0; z-index: 1; padding-block: 8px; margin-block-end: -8px;
+  background: var(--kit-bg); box-shadow: 0 -10px 10px -6px var(--kit-bg);
+}
+
+/* A card's picture: an example of its step, made of the kit's own colours, so it follows the theme; nothing in it is
+   pressed. What moves in it ends as it stands without moving: with reduced motion that is all there is to see. */
+.work-tour__pic {
+  box-sizing: border-box; min-height: clamp(180px, calc(100dvh - 520px), 290px); padding: 16px 14px; overflow: hidden;
+  display: grid; align-content: center; gap: 10px;
+  border: 1px solid var(--kit-border); border-radius: var(--look-r-xl);
+  background: color-mix(in srgb, var(--kit-accent) 8%, var(--kit-panel));
+  color: var(--kit-text); font-size: var(--look-footnote); line-height: 1.35;
+  pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+.work-tour__pic img { display: block; }
+.work-tour__name { font-weight: 600; white-space: nowrap; }
+
+/* Connect: Work over the modules chosen, and an assistant; the line between them carries both ways. */
+.work-tour__link {
+  justify-self: center; width: min(100%, 320px);
+  display: grid; grid-template-columns: auto minmax(56px, 1fr) auto; align-items: start;
+}
+.work-tour__peer { display: grid; justify-items: center; gap: 6px; min-width: 88px; }
+.work-tour__app { border-radius: max(12px, var(--look-r-md)); box-shadow: var(--kit-shadow); }
+.work-tour__mark {
+  display: grid; place-items: center; width: 52px; height: 52px; box-sizing: border-box;
+  border: 1px solid var(--kit-border); border-radius: max(12px, var(--look-r-md)); background: var(--kit-panel); box-shadow: var(--kit-shadow);
+}
+.work-tour__mark .kit-agent-mark { width: 28px; height: 28px; }
+.work-tour__mods { display: flex; gap: 5px; padding-block-start: 2px; }
+.work-tour__mods img { border-radius: var(--look-r-xs); }
+/* As tall as the two icons, its line through their middle. */
+.work-tour__wire { position: relative; height: 52px; }
+.work-tour__wire::before {
+  content: ''; position: absolute; inset-inline: 4px; inset-block-start: calc(50% - 1px);
+  border-block-start: 2px dashed color-mix(in srgb, var(--kit-text) 26%, transparent);
+}
+.work-tour__pulse {
+  position: absolute; inset-block-start: calc(50% - 5px); inset-inline-start: 4px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--kit-accent); opacity: 0; animation: work-tour-pulse 1.8s linear infinite;
+}
+.work-tour__pulse--back { background: var(--kit-text); animation-name: work-tour-pulse-back; animation-delay: .9s; }
+@keyframes work-tour-pulse {
+  0% { opacity: 0; inset-inline-start: 4px; }
+  14%, 86% { opacity: 1; }
+  100% { opacity: 0; inset-inline-start: calc(100% - 14px); }
+}
+@keyframes work-tour-pulse-back {
+  0% { opacity: 0; inset-inline-start: calc(100% - 14px); }
+  14%, 86% { opacity: 1; }
+  100% { opacity: 0; inset-inline-start: 4px; }
+}
+/* On the line, what the two of them do with what Work holds: read it and write it. */
+.work-tour__both {
+  position: absolute; inset-block-start: 50%; inset-inline-start: 50%; translate: -50% -50%;
+  display: inline-flex; gap: 5px; padding: 4px 8px; border: 1px solid var(--kit-border); border-radius: 999px;
+  background: var(--kit-panel); color: var(--kit-muted);
+}
+.work-tour__both .kit-icon { display: block; width: 13px; height: 13px; }
+/* Each assistant comes in with a small pop, as it takes the place of the one before. */
+.work-tour__peer--in > * { animation: work-tour-pop .4s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes work-tour-pop { from { opacity: 0; transform: scale(.8); } }
+
+/* Empty: a place for each module, saying what goes there, and the thoughts that fly into them from over the picture.
+   With Croc beside them where his module is: his head full at first, at ease once they are in. Nothing in it is
+   positioned but the picture itself and the thoughts' layer: home-tour.js measures from the picture where each flies. */
+.work-tour__empty { position: relative; display: grid; align-items: center; gap: 12px; min-width: 0; }
+.work-tour__empty[data-croc] { grid-template-columns: minmax(64px, 30%) minmax(0, 1fr); }
+/* Nothing in it moves until home-tour.js has measured where the thoughts fly (data-ready): started before, a browser
+   goes on painting the flight it knew then, which led nowhere. */
+.work-tour__empty:not([data-ready]) * { animation: none; }
+.work-tour__croc { display: grid; aspect-ratio: 1; }
+.work-tour__face { grid-area: 1 / 1; width: 100%; height: 100%; }
+.work-tour__face--before { opacity: 0; animation: work-tour-before 3.6s both; }
+.work-tour__face--after { animation: work-tour-after 3.6s both; }
+@keyframes work-tour-before { 0%, 82% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes work-tour-after {
+  0%, 82% { opacity: 0; transform: none; }
+  90% { opacity: 1; transform: translateY(-6px); }
+  100% { opacity: 1; transform: none; }
+}
+.work-tour__places { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.work-tour__place {
+  display: flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 10px 6px 7px;
+  border: 1px solid var(--kit-border); border-radius: var(--look-r-md); background: var(--kit-panel);
+  animation: work-tour-place 3.6s calc(var(--i) * .14s) both;
+}
+.work-tour__place img { flex: none; border-radius: var(--look-r-xs); }
+.work-tour__goes { display: grid; min-width: 0; line-height: 1.25; }
+.work-tour__goes strong { font-weight: 600; }
+.work-tour__goes span { color: var(--kit-muted); overflow-wrap: anywhere; }
+@keyframes work-tour-place {
+  0%, 60% { opacity: .4; transform: none; }
+  74% { opacity: 1; transform: scale(1.03); }
+  84%, 100% { opacity: 1; transform: none; }
+}
+.work-tour__thoughts { position: absolute; inset: 0; }
+.work-tour__thought {
+  position: absolute; inset-inline-start: calc(var(--x) * 1%); inset-block-start: calc(var(--y) * 1%); rotate: var(--r);
+  box-sizing: border-box; max-width: 64%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 4px 10px; border-radius: 999px; background: var(--kit-text); color: var(--kit-bg); box-shadow: var(--kit-shadow);
+  font-size: var(--look-caption); font-weight: 600;
+  opacity: 0; animation: work-tour-thought 3.6s calc(var(--i) * .14s) both;
+}
+.work-tour__thought:nth-child(1) { --x: 30; --y: 0; --r: -5deg; }
+.work-tour__thought:nth-child(2) { --x: 42; --y: 25; --r: 4deg; }
+.work-tour__thought:nth-child(3) { --x: 27; --y: 50; --r: -3deg; }
+.work-tour__thought:nth-child(4) { --x: 44; --y: 75; --r: 5deg; }
+.work-tour__empty:not([data-croc]) .work-tour__thought { inset-inline-start: calc((var(--x) - 22) * 1%); }
+/* Out of nowhere, floating a moment, then to its module (--dx and --dy, measured) and into it. */
+@keyframes work-tour-thought {
+  0% { opacity: 0; translate: 0 8px; scale: .6; }
+  7% { opacity: 1; translate: 0 0; scale: 1; }
+  27% { translate: 0 -4px; }
+  47% { opacity: 1; translate: 0 0; scale: 1; rotate: var(--r); }
+  70% { opacity: 1; translate: var(--dx) var(--dy); scale: .5; rotate: 0deg; }
+  78%, 100% { opacity: 0; translate: var(--dx) var(--dy); scale: .3; rotate: 0deg; }
+}
+
+/* Ask: what to say to the assistant, a thing for each module beside its icon, then the assistant about to answer. */
+.work-tour__asks { display: grid; gap: 8px; min-width: 0; }
+.work-tour__ask, .work-tour__reply {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  animation: work-tour-rise .45s calc(var(--i) * .4s) cubic-bezier(.2, .7, .2, 1) both;
+}
+.work-tour__ask { justify-content: flex-end; }
+.work-tour__ask img { flex: none; border-radius: var(--look-r-xs); }
+.work-tour__say {
+  min-width: 0; margin: 0; padding: 7px 12px;
+  border-radius: var(--look-r-lg); border-end-end-radius: var(--look-r-xs);
+  background: var(--kit-text); color: var(--kit-bg); box-shadow: var(--kit-shadow);
+}
+.work-tour__ai { display: inline-flex; align-items: center; gap: 5px; color: var(--kit-accent); font-size: var(--look-caption); font-weight: 600; }
+.work-tour__ai .kit-icon { width: 13px; height: 13px; }
+.work-tour__typing {
+  display: inline-flex; align-items: center; gap: 4px; padding: 9px 11px;
+  border: 1px solid var(--kit-border); border-radius: var(--look-r-lg); border-end-start-radius: var(--look-r-xs); background: var(--kit-panel);
+}
+.work-tour__typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--kit-muted); animation: work-tour-dot 1.2s ease-in-out infinite; }
+.work-tour__typing i:nth-child(2) { animation-delay: .15s; }
+.work-tour__typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes work-tour-dot {
+  0%, 60%, 100% { translate: 0 0; opacity: .45; }
+  30% { translate: 0 -3px; opacity: 1; }
+}
+
+/* A tall screen has room for a larger picture. */
+@media (min-height: 740px) and (min-width: 360px) {
+  .work-tour__pic { padding: 20px 16px; font-size: var(--look-subhead); }
+  .work-tour__empty[data-croc] { grid-template-columns: minmax(64px, 34%) minmax(0, 1fr); }
+  .work-tour__thought { font-size: var(--look-footnote); }
+  .work-tour__place { padding-block: 8px; }
+}
+/* A short screen (a small phone, a phone on its side): closer together, and the smallest without the signature. */
+@media (max-height: 700px) {
+  .work-home--tour { gap: 14px; padding-block-start: calc(20px + var(--kit-safe-top)); }
+  .work-tour__stage { gap: 14px; }
+  .work-tour__stage .work-home__intro h1 { margin-block-end: 6px; font-size: max(22px, var(--look-title2)); }
+  .work-tour__pic { min-height: 0; padding: 10px; gap: 8px; }
+  .work-tour__places, .work-tour__asks { gap: 5px; }
+  .work-tour__place { padding-block: 4px; }
+  .work-tour__steps { min-height: 32px; }
+}
+@media (max-height: 620px) {
+  .work-home--tour { padding-block: calc(14px + var(--kit-safe-top)) calc(12px + var(--kit-safe-bottom)); }
+  .work-home--tour .cronum-sig { display: none; }
+}

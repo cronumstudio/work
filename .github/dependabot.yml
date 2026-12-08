@@ -1,0 +1,43 @@
+# The modules (modules/*) don't move here: scripts/move-modules.mjs moves
+# each one in the same turn its pull request is merged (CLAUDE.md, Modules), so
+# Dependabot doesn't read their private repositories. suite-core (server/suite)
+# moves by hand too.
+#
+# What nobody moves by hand is watched, once a week, one pull request at a time
+# each: the actions of the workflows (pinned by commit, with their version in a
+# comment) and the image's base (Dockerfile), within Node 24: pinned by version and digest
+# (node:24.N.N-alpine3.NN@sha256:…), so each Node release and each rebuild of the same tag is a
+# pull request; the Alpine release in the tag moves by hand. While the modules' repositories are
+# private, their tests check the modules out with MODULES_TOKEN, kept as a Dependabot secret for that.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Madrid
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: 'CI:'
+    open-pull-requests-limit: 1
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Madrid
+    ignore:
+      # Node's next major is a move of its own (engines, the modules' CI), not a weekly update.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+    groups:
+      image:
+        patterns: ['*']
+    commit-message:
+      prefix: 'Image:'
+    open-pull-requests-limit: 1
