@@ -10,6 +10,8 @@ those lines under its number.
 
 ## Unreleased
 
+- **Tasks 1.195.2** (was 1.195.1): see its pull requests
+
 ## 0.171.1 — 2026-12-07
 
 - **suite-core** at its latest main (still 0.357.0): only its contributor agreement check changed; nothing changes for whoever uses Work.
