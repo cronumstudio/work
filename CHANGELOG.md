@@ -10,7 +10,7 @@ those lines under its number.
 
 ## Unreleased
 
-- **Tasks 1.195.2** (was 1.195.1): see its pull requests
+- **Tasks 1.195.2** (was 1.195.1): the To Do import writes links and lists in notes as plain text, and the import screens say where the lists are once done.
 
 ## 0.171.1 — 2026-12-07
 
