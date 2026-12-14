@@ -10,6 +10,11 @@ those lines under its number.
 
 ## Unreleased
 
+## 0.172.1 — 2026-12-14
+
+- **Claude's steps name what Claude shows:** in Settings › Your AI and on the first start, open Plugins, search for Cronum Work and open it, then Add, sign in and Allow access (it said Customize › Connectors and Connect).
+- **suite-core 0.358.1** (was 0.358.0): the above.
+
 ## 0.172.0 — 2026-12-14
 
 - **Connect Claude from its connectors directory:** in Settings › Your AI and on the first start, Claude's steps now open Cronum Work in Claude's connectors directory (search for it and choose Connect), with a button to the listing and nothing to paste. A self-hosted Work keeps the steps that add its address by hand.
