@@ -4,4 +4,4 @@
  * module moves (CLAUDE.md, Versions). When bumping it, bump package.json too:
  * a test checks that both match.
  */
-export const APP_VERSION = '0.171.1';
+export const APP_VERSION = '0.172.0';
