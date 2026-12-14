@@ -1,6 +1,6 @@
 {
   "name": "work",
-  "version": "0.172.0",
+  "version": "0.172.1",
   "private": true,
   "description": "Cronum Work: Tasks, Projects, Next and Notes as one app, each a module at its own path.",
   "license": "AGPL-3.0-only",
