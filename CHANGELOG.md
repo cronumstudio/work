@@ -10,6 +10,10 @@ those lines under its number.
 
 ## Unreleased
 
+## 0.172.0 — 2026-12-14
+
+- **Connect Claude from its connectors directory:** in Settings › Your AI and on the first start, Claude's steps now open Cronum Work in Claude's connectors directory (search for it and choose Connect), with a button to the listing and nothing to paste. A self-hosted Work keeps the steps that add its address by hand.
+- **suite-core 0.358.0** (was 0.357.0): the above.
 - **Tasks 1.195.2** (was 1.195.1): the To Do import writes links and lists in notes as plain text, and the import screens say where the lists are once done.
 
 ## 0.171.1 — 2026-12-07
