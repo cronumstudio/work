@@ -59,6 +59,11 @@ It is its own OAuth 2.1 server, so pasting `https://<your install>/mcp` into Cla
 another client is enough to connect; clients that can't sign in use a token from Settings › Your
 AI. The tools and their hints are in [docs/directory-listing.md](docs/directory-listing.md).
 
+The hosted service's connector, `https://work.cronumstudio.com/mcp`, is in Claude's connectors
+directory, ChatGPT's plugin directory and the official MCP Registry, as `com.cronumstudio/work`.
+
+[![Cronum Work MCP connector](https://glama.ai/mcp/connectors/com.cronumstudio/work/badges/score.svg)](https://glama.ai/mcp/connectors/com.cronumstudio/work)
+
 ## The hosted service
 
 Cronum Studio runs Cronum Work as a service at [work.cronumstudio.com](https://work.cronumstudio.com).
