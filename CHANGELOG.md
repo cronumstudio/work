@@ -10,6 +10,10 @@ those lines under its number.
 
 ## Unreleased
 
+## 0.172.2 — 2026-12-14
+
+- **Cronum Work's icon at /favicon.ico:** browsers, bookmarks and the AI assistants' connector directories that ask for /favicon.ico now get the icon (it answered 404).
+
 ## 0.172.1 — 2026-12-14
 
 - **Claude's steps name what Claude shows:** in Settings › Your AI and on the first start, open Plugins, search for Cronum Work and open it, then Add, sign in and Allow access (it said Customize › Connectors and Connect).

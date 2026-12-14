@@ -12,7 +12,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 # Cronum Studio brand files: they are not under the AGPL.
 [[annotations]]
-path = ["public/icons/**", "docs/images/**"]
+path = ["public/icons/**", "public/favicon.ico", "docs/images/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Martin Andersen (Cronum Studio)"
 SPDX-License-Identifier = "LicenseRef-Cronum-Brand"
