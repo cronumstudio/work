@@ -10,6 +10,11 @@ those lines under its number.
 
 ## Unreleased
 
+## 0.172.3 — 2026-12-18
+
+- **Nothing slides a module's views sideways:** on a phone, a script that centred something near the edge (a test driver's click does) slid every view sideways by 42 px, with no way back but reloading. Nothing a person does by touch, wheel or keyboard did it, and nothing on screen changes.
+- **suite-core 0.359.1** (was 0.358.1): the above. 0.359.0 only adds keys to a plan catalog Work doesn't use.
+
 ## 0.172.2 — 2026-12-14
 
 - **Cronum Work's icon at /favicon.ico:** browsers, bookmarks and the AI assistants' connector directories that ask for /favicon.ico now get the icon (it answered 404).
