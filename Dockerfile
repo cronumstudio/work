@@ -5,7 +5,7 @@
 # machine has cached, and Dependabot (.github/dependabot.yml) opens a pull request for each new
 # Node 24 release and each rebuild of it (a new digest), which CI builds and starts. The Alpine
 # release in the tag (alpine3.24) moves by hand: Dependabot keeps a tag's suffix.
-FROM node:24.23.0-alpine3.24@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0
 
 # tzdata: "today" and due dates in the install's time zone (TZ; UTC when it is not set). su-exec:
 # to drop privileges after fixing the data volume. (wget, for the health check, is busybox's.)
