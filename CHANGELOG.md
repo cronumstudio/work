@@ -10,6 +10,11 @@ those lines under its number.
 
 ## Unreleased
 
+## 0.172.4 — 2026-12-28
+
+- **Copies of the data are lighter:** downloading one's own data or the whole install's no longer holds every row in memory (a million rows took 2.5 GB, now some 160 MB) nor makes everybody else wait while it is made, and the files are smaller. A copy made before still comes in, and a Work before this one reads the new ones.
+- **suite-core 0.364.0** (was 0.359.1): the above. 0.360.0 to 0.363.0 are about groups and a plan catalog Work doesn't use.
+
 ## 0.172.3 — 2026-12-18
 
 - **Nothing slides a module's views sideways:** on a phone, a script that centred something near the edge (a test driver's click does) slid every view sideways by 42 px, with no way back but reloading. Nothing a person does by touch, wheel or keyboard did it, and nothing on screen changes.
